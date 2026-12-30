@@ -246,7 +246,11 @@ $('bCon').onclick = async () => {
   if (dl || port) return desconectar();
   aviso('');
   try {
-    port = await navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP] });
+    // En Android solo hay puertos Bluetooth: se pide explícitamente el perfil serie (SPP)
+    const android = /Android/i.test(navigator.userAgent);
+    port = await navigator.serial.requestPort(android
+      ? { filters: [{ bluetoothServiceClassId: SPP }], allowedBluetoothServiceClassIds: [SPP] }
+      : { allowedBluetoothServiceClassIds: [SPP] });
   } catch (e) { port = null; return; }       // el usuario cerró la lista
   estadoCon('Conectando…', false);
   try {

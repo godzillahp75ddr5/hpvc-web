@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datalogger HPVC 150v</title>
+<meta name="theme-color" content="#16191c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#22272b);--ink:light-dark(#111,#f2f4f5);--mute:light-dark(#4a535a,#a3adb5);--line:light-dark(#b9c2c9,#343b41);--red:#e8251a;--ok:light-dark(#137a37,#4cc47a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Inter Tight",Inter,sans-serif}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#16191c;color:#f2f4f5;padding:14px 16px}
+header .w{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header h1{font-size:20px;margin:0;flex:1 1 auto}
+header button{background:#f2f4f5;color:#16191c}
+#est{font-size:14px;display:flex;align-items:center;gap:6px}
+#est i{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+#est.on i{background:#4cc47a}
+</style>
+<header><div class="w">
+  <h1>Datalogger HPVC 150v</h1>
+  <span id="est"><i></i><span id="estT">Desconectado</span></span>
+  <button id="bCon">Conectar</button>
+</div></header>
+
+<style>
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.p{background:var(--panel);border-radius:14px;padding:16px}
+.p h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600}
+#aviso{grid-column:1/-1;background:var(--red);color:#fff;border-radius:14px;padding:14px 16px;display:none}
+#aviso a{color:#fff}
+.lect{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.lect>div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.lect b{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.num{font-size:clamp(40px,11vw,64px);font-weight:700;line-height:1.05}
+.num small{font-size:18px;font-weight:500;color:var(--mute);margin-left:4px}
+.st{font-size:14px;color:var(--ok)}.st.mal{color:var(--red)}
+#nLect{font-size:14px;color:var(--mute);margin-top:10px}
+.fila{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-top:14px}
+.barra{height:10px;background:var(--bg);border-radius:6px;overflow:hidden;margin:6px 0}
+.barra span{display:block;height:100%;width:0;background:var(--ink)}
+.peq{font-size:14px;color:var(--mute)}
+.mal{color:var(--red)}
+</style>
+<main>
+<div id="aviso"></div>
+<section class="p">
+  <h2>En vivo</h2>
+  <div class="lect">
+    <div><b>Presión</b><span class="num"><span id="vP">—</span><small>bar</small></span><div class="st" id="eP"></div></div>
+    <div><b>Temperatura</b><span class="num"><span id="vT">—</span><small>°C</small></span><div class="st" id="eT"></div></div>
+  </div>
+  <div id="nLect">Lectura —</div>
+
+  <div class="fila"><b>Reloj</b><span id="reloj" class="peq">—</span></div>
+  <button class="sec" id="bHora" disabled style="width:100%;margin-top:8px">Poner en hora con este equipo</button>
+
+  <div class="fila"><b>Tarjeta SD</b><span id="sdT" class="peq">—</span></div>
+  <div class="barra"><span id="sdB"></span></div>
+  <div class="fila"><b>Archivo en curso</b><span id="arch" class="peq">—</span></div>
+</section>
+
+<style>
+#lista{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto;border-top:1px solid var(--line)}
+#lista li{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+#lista li .n{flex:1 1 auto}
+#lista li .n b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+@media(max-width:480px){#lista li .n b{font-size:14px;letter-spacing:-.01em}}
+#lista li.act b{color:var(--red)}
+#lista li .n span{font-size:13px;color:var(--mute)}
+#lista input{width:22px;height:22px;flex:none}
+#lista button{min-height:40px;padding:0 12px;font-size:14px;flex:none}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#prog{margin-top:12px}
+#log{font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:160px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px;margin:8px 0 0}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+</style>
+<section class="p">
+  <h2>Archivos en la tarjeta</h2>
+  <div class="acc">
+    <button id="bNuevos" disabled>Descargar lo nuevo</button>
+    <button class="sec" id="bSel" disabled>Descargar marcados</button>
+    <button class="sec" id="bLista" disabled>Actualizar</button>
+    <button class="sec" id="bCan" disabled>Cancelar</button>
+  </div>
+  <ul id="lista"><li><span class="n peq">Conecta el datalogger para ver sus archivos.</span></li></ul>
+  <div id="prog"><div class="barra"><span id="pB"></span></div><div class="peq" id="pT"></div></div>
+  <details><summary>Mensajes</summary><pre id="log"></pre></details>
+</section>
+</main>
+
+<script>
+{
+// <protocolo> -------------------------------------------------------------
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+const hex8 = n => n.toString(16).toUpperCase().padStart(8, '0');
+class ErrorDL extends Error {}
+
+// Habla el protocolo del firmware sobre un par de streams (Web Serial o, en pruebas, TCP)
+class Datalogger {
+  constructor(readable, writable, onMensaje = () => {}) {
+    this.onMensaje = onMensaje;
+    this.buf = new Uint8Array(0);
+    this.esperando = null;
+    this.cerrado = false;
+    this.writer = writable.getWriter();
+    this.reader = readable.getReader();
+    this.cola = Promise.resolve();
+    this.leer();
+  }
+  async leer() {
+    try {
+      for (;;) {
+        const { value, done } = await this.reader.read();
+        if (done) break;
+        const n = new Uint8Array(this.buf.length + value.length);
+        n.set(this.buf); n.set(value, this.buf.length); this.buf = n;
+        if (this.esperando) this.esperando();
+      }
+    } catch (e) { /* puerto cerrado */ }
+    this.cerrado = true;
+    if (this.esperando) this.esperando();
+  }
+  async datos(hasta) {           // espera a que lleguen más bytes
+    if (this.cerrado) throw new ErrorDL('conexión cerrada');
+    const r = hasta - Date.now();
+    if (r <= 0) throw new ErrorDL('sin respuesta');
+    await new Promise(ok => { const t = setTimeout(ok, r); this.esperando = () => { clearTimeout(t); ok(); }; });
+    this.esperando = null;
+  }
+  async linea(hasta) {
+    for (;;) {
+      const i = this.buf.indexOf(10);
+      if (i >= 0) {
+        let l = this.buf.slice(0, i); this.buf = this.buf.slice(i + 1);
+        if (l.length && l[l.length - 1] === 13) l = l.slice(0, -1);
+        return new TextDecoder().decode(l);
+      }
+      await this.datos(hasta);
+    }
+  }
+  async bytes(n, hasta) {
+    while (this.buf.length < n) await this.datos(hasta);
+    const r = this.buf.slice(0, n); this.buf = this.buf.slice(n); return r;
+  }
+  async esperar(tipos, hasta, extra) {
+    for (;;) {
+      const l = await this.linea(hasta);
+      if (!l.startsWith('@')) { const t = l.replace(/[^\x20-\x7E\u00A0-\uFFFF]/g, '').trim(); if (t) this.onMensaje(t); continue; }
+      const c = l.slice(1).split(';');
+      if (c[0] === 'ERROR') throw new ErrorDL(c.slice(1).join(';') || 'error');
+      if (tipos.includes(c[0])) return c;
+      if (extra) extra(c);
+    }
+  }
+  enviar(t) { return this.writer.write(new TextEncoder().encode(t + '\n')); }
+  // Un comando a la vez
+  turno(fn) { const p = this.cola.then(fn, fn); this.cola = p.catch(() => {}); return p; }
+
+  ping() { return this.turno(async () => { await this.enviar(''); await this.enviar('PING'); return (await this.esperar(['PONG'], Date.now() + 2500)).slice(1); }); }
+  silencio(on) { return this.turno(async () => { await this.enviar('SILENCIO ' + (on ? 1 : 0)); await this.esperar(['OK'], Date.now() + 3000); }); }
+  ahora() { return this.turno(async () => {
+    await this.enviar('AHORA'); const c = await this.esperar(['AHORA'], Date.now() + 4000);
+    return { fecha: c[1], zona: c[2], n: +c[3] || 0, p: c[4] === '' ? null : +c[4], estP: c[5], t: c[6] === '' || c[6] === undefined ? null : +c[6], estT: c[7] || '' }; }); }
+  estado() { return this.turno(async () => {
+    await this.enviar('ESTADO'); const c = await this.esperar(['ESTADO'], Date.now() + 4000);
+    return { reloj: c[1] === '1', fecha: c[2], zona: c[3], sd: c[4] === '1', archivo: c[5], usado: +c[6] || 0, total: +c[7] || 0, lecturas: +c[8] || 0 }; }); }
+  lista() { return this.turno(async () => {
+    const a = []; await this.enviar('LISTA');
+    await this.esperar(['FIN'], Date.now() + 15000, c => { if (c[0] === 'ARCH') a.push({ nombre: c[1], bytes: +c[2] || 0, fecha: c[3] || '', actual: c[4] === '1' }); });
+    return a; }); }
+  leerBloque(nombre, desde, largo) { return this.turno(async () => {
+    await this.enviar(`LEER ${nombre} ${desde} ${largo}`);
+    const hasta = Date.now() + 10000;
+    const c = await this.esperar(['BLOQUE'], hasta);
+    const n = +c[3], d = await this.bytes(n, hasta), fin = await this.bytes(1, hasta);
+    if (fin[0] !== 10 || +c[2] !== desde || c[1] !== nombre) { this.buf = new Uint8Array(0); throw new ErrorDL('bloque desalineado'); }
+    if (hex8(crc32(d)) !== (c[4] || '').toUpperCase()) throw new ErrorDL('CRC no coincide');
+    return { datos: d, total: c[5] ? +c[5] : desde + n }; }); }
+  ponerHora(f) { return this.turno(async () => { await this.enviar('FECHA ' + f); return this.esperar(['OK'], Date.now() + 4000); }); }
+  async cerrar() { try { this.reader.cancel(); } catch (e) {} try { this.reader.releaseLock(); } catch (e) {} try { this.writer.releaseLock(); } catch (e) {} }
+}
+
+// Descarga un archivo completo, bloque a bloque, con reintentos. Devuelve Uint8Array.
+async function descargar(dl, info, progreso, cancelado) {
+  const partes = []; let desde = 0, total = info.bytes;
+  while (desde < total) {
+    if (cancelado()) throw new ErrorDL('cancelado');
+    let r, err;
+    for (let i = 0; i < 4 && !r; i++) {
+      try { r = await dl.leerBloque(info.nombre, desde, 4096); }
+      catch (e) { err = e; if (/no existe|cerrada/.test(e.message)) throw e; await new Promise(s => setTimeout(s, 300)); dl.buf = new Uint8Array(0); }
+    }
+    if (!r) throw new ErrorDL(`falló en el byte ${desde}: ${err.message}`);
+    if (!info.actual) total = r.total;
+    if (!r.datos.length) break;
+    partes.push(r.datos); desde += r.datos.length;
+    progreso(desde, total);
+  }
+  const out = new Uint8Array(desde); let o = 0;
+  for (const p of partes) { out.set(p, o); o += p.length; }
+  return out;
+}
+// </protocolo> ------------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const SPP = '00001101-0000-1000-8000-00805f9b34fb';
+let port = null, dl = null, archivos = [], ocupado = false, cancelar = false, timer = null, nVivo = 0;
+const memoria = (() => { try { return JSON.parse(localStorage.getItem('hpvc-descargados') || '{}'); } catch (e) { return {}; } })();
+const guardarMemoria = () => { try { localStorage.setItem('hpvc-descargados', JSON.stringify(memoria)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tam = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : (n / 1073741824).toFixed(1).replace('.', ',') + ' GB';
+const coma = (x, d) => x.toFixed(d).replace('.', ',');
+
+function log(t) { const l = $('log'); l.textContent += new Date().toLocaleTimeString('es-CL') + '  ' + t + '\n'; if (l.textContent.length > 20000) l.textContent = l.textContent.slice(-15000); l.scrollTop = l.scrollHeight; }
+function aviso(html) { const a = $('aviso'); a.innerHTML = html; a.style.display = html ? 'block' : 'none'; }
+function botones() {
+  const on = !!dl && !ocupado;
+  for (const b of ['bHora', 'bNuevos', 'bSel', 'bLista']) $(b).disabled = !on;
+  $('bCan').disabled = !ocupado;
+  document.querySelectorAll('#lista button').forEach(b => b.disabled = !on);
+}
+function estadoCon(txt, on) { $('estT').textContent = txt; $('est').classList.toggle('on', !!on); $('bCon').textContent = on ? 'Desconectar' : 'Conectar'; }
+
+if (!('serial' in navigator)) {
+  aviso('Este navegador no puede conectarse al datalogger. Usa <b>Chrome</b> en Android (actualizado) o Chrome / Edge en el computador. En iPhone y iPad no es posible.');
+  $('bCon').disabled = true;
+}
+
+$('bCon').onclick = async () => {
+  if (dl || port) return desconectar();
+  aviso('');
+  try {
+    port = await navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP] });
+  } catch (e) { port = null; return; }       // el usuario cerró la lista
+  estadoCon('Conectando…', false);
+  try {
+    await port.open({ baudRate: 921600, bufferSize: 65536 });
+    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+  } catch (e) {
+    port = null; estadoCon('Desconectado', false);
+    aviso('No se pudo abrir la conexión. Revisa que el datalogger esté encendido, cerca y emparejado, y que ningún otro programa esté conectado a él. <br><small>' + esc(e.message) + '</small>');
+    return;
+  }
+  dl = new Datalogger(port.readable, port.writable, log);
+  let v = null;
+  for (let i = 0; i < 6 && !v; i++) { try { v = await dl.ping(); } catch (e) { dl.buf = new Uint8Array(0); } }
+  if (!v) { aviso('El datalogger no responde. ¿Tiene el firmware con Bluetooth? ¿Elegiste "Datalogger-HPVC"?'); return desconectar(); }
+  log(`Conectado${v[2] === 'BT' ? ' por Bluetooth' : v[2] === 'USB' ? ' por USB' : ''}. Firmware ${v[0]} v${v[1]}`);
+  estadoCon('Conectado', true);
+  try { await dl.silencio(true); verEstado(await dl.estado()); } catch (e) { log('Aviso: ' + e.message); }
+  botones();
+  pedirLista();
+  timer = setInterval(vivo, 2000); vivo();
+};
+
+async function desconectar() {
+  clearInterval(timer); timer = null; cancelar = true;
+  const d = dl, p = port; dl = null; port = null;
+  if (d) { try { await Promise.race([d.silencio(false), new Promise(s => setTimeout(s, 800))]); } catch (e) {} await d.cerrar(); }
+  if (p) { try { await p.close(); } catch (e) {} }
+  estadoCon('Desconectado', false); ocupado = false; botones();
+}
+navigator.serial?.addEventListener?.('disconnect', e => { if (e.target === port) { log('Se perdió la conexión'); desconectar(); } });
+
+async function vivo() {
+  if (!dl || ocupado) return;
+  try {
+    const a = await dl.ahora();
+    estadoCon('Conectado', true);
+    pinta('P', a.p, a.estP, 2); pinta('T', a.t, a.estT, 1);
+    if (a.n) $('nLect').textContent = `Lectura ${a.n} · ${a.fecha}${a.zona ? ' (UTC' + a.zona + ')' : ''}`;
+    if (++nVivo % 8 === 0) verEstado(await dl.estado());
+  } catch (e) {
+    if (dl && dl.cerrado) { log('Se perdió la conexión'); desconectar(); }
+    else estadoCon('Sin respuesta', false);
+  }
+}
+function pinta(k, v, est, d) {
+  const ok = v !== null && !isNaN(v) && est === 'ok';
+  $('v' + k).textContent = ok ? coma(v, d) : '—';
+  $('e' + k).textContent = ok ? 'ok' : (est || 'sin datos');
+  $('e' + k).classList.toggle('mal', !ok);
+}
+function verEstado(e) {
+  $('reloj').textContent = e.reloj ? `${e.fecha} (UTC${e.zona})` : 'Sin hora: usa el botón';
+  $('reloj').classList.toggle('mal', !e.reloj);
+  if (e.sd && e.total) {
+    const pc = 100 * e.usado / e.total;
+    $('sdB').style.width = pc + '%';
+    $('sdT').textContent = `${tam(e.usado)} de ${tam(e.total)} (${Math.round(pc)} %)`;
+    $('sdT').classList.remove('mal');
+  } else { $('sdB').style.width = '0'; $('sdT').textContent = 'Sin tarjeta: no se está guardando'; $('sdT').classList.add('mal'); }
+  $('arch').textContent = e.archivo || '—';
+}
+
+async function pedirLista() {
+  if (!dl) return;
+  try { archivos = await dl.lista(); dibujarLista(); }
+  catch (e) { log('No se pudo leer la lista: ' + e.message); }
+}
+function estadoLocal(a) {
+  const m = memoria[a.nombre];
+  if (!m) return a.actual ? 'registrando' : 'nuevo';
+  if (a.actual) return 'parcial · registrando';
+  return m >= a.bytes ? 'descargado' : 'incompleto';
+}
+function dibujarLista() {
+  const l = [...archivos].sort((x, y) => y.nombre.localeCompare(x.nombre));
+  $('lista').innerHTML = l.length ? l.map(a => `<li class="${a.actual ? 'act' : ''}">
+      <input type="checkbox" data-n="${esc(a.nombre)}" aria-label="Marcar ${esc(a.nombre)}">
+      <span class="n"><b>${esc(a.nombre)}</b><span>${esc(a.fecha || 'sin fecha')} · ${tam(a.bytes)} · ${esc(estadoLocal(a))}</span></span>
+      <button class="sec" data-d="${esc(a.nombre)}">Bajar</button></li>`).join('')
+    : '<li><span class="n peq">La tarjeta no tiene archivos.</span></li>';
+  $('pT').textContent = `${l.length} archivos en la tarjeta`;
+  botones();
+}
+$('lista').onclick = e => { const n = e.target.dataset?.d; if (n) bajar(archivos.filter(a => a.nombre === n)); };
+$('bLista').onclick = pedirLista;
+$('bSel').onclick = () => {
+  const m = new Set([...document.querySelectorAll('#lista input:checked')].map(i => i.dataset.n));
+  if (!m.size) return log('Marca uno o más archivos primero.');
+  bajar(archivos.filter(a => m.has(a.nombre)));
+};
+$('bNuevos').onclick = () => {
+  const l = archivos.filter(a => a.actual || !memoria[a.nombre] || memoria[a.nombre] < a.bytes);
+  if (!l.length) return log('No hay nada nuevo: ya descargaste todo.');
+  bajar(l);
+};
+$('bCan').onclick = () => { cancelar = true; };
+
+function guardarArchivo(nombre, datos) {
+  const url = URL.createObjectURL(new Blob([datos], { type: nombre.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function bajar(lista) {
+  if (!dl || ocupado || !lista.length) return;
+  ocupado = true; cancelar = false; botones();
+  let ok = 0; const errores = [];
+  lista = [...lista].sort((x, y) => x.nombre.localeCompare(y.nombre));
+  for (let i = 0; i < lista.length; i++) {
+    if (cancelar || !dl) break;
+    const a = lista[i];
+    try {
+      const d = await descargar(dl, a, (h, t) => { $('pB').style.width = (t ? 100 * h / t : 100) + '%'; $('pT').textContent = `[${i + 1}/${lista.length}] ${a.nombre}: ${tam(h)} de ${tam(t)}`; }, () => cancelar);
+      guardarArchivo(a.nombre, d);
+      memoria[a.nombre] = d.length; guardarMemoria(); ok++;
+      await new Promise(s => setTimeout(s, 400));   // el navegador acepta mejor varias descargas espaciadas
+    } catch (e) { if (e.message !== 'cancelado') errores.push(`${a.nombre}: ${e.message}`); }
+  }
+  ocupado = false;
+  const t = `Descarga ${cancelar ? 'cancelada' : 'terminada'}: ${ok} archivo(s)${errores.length ? ', ' + errores.length + ' con error' : ''}. Quedan en la carpeta Descargas.`;
+  $('pT').textContent = t; log(t); errores.forEach(e => log('  ' + e));
+  if (errores.length) aviso('Algunos archivos no se pudieron bajar: ' + errores.map(esc).join('<br>'));
+  botones(); pedirLista();
+}
+
+$('bHora').onclick = async () => {
+  if (!dl) return;
+  const p = n => String(n).padStart(2, '0');
+  await new Promise(s => setTimeout(s, 1000 - new Date().getMilliseconds()));   // justo al cambio de segundo
+  const d = new Date();
+  const f = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  try { const c = await dl.ponerHora(f); log('Reloj puesto en hora: ' + c.slice(2).join(' ')); verEstado(await dl.estado()); }
+  catch (e) { aviso('No se pudo poner en hora: ' + esc(e.message)); }
+};
+}
+</script>
+</body>
+</html>
